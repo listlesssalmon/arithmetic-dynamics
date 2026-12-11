@@ -1,0 +1,14 @@
+Copyright (c) 2026 Gareth Smith
+
+The original arithmetic-dynamics software and documentation are licensed under
+your choice of any one of the following licenses.
+
+- MIT. See LICENSE-MIT.
+- Apache License, Version 2.0. See LICENSE-APACHE.
+- BSD Zero Clause License (0BSD). See LICENSE-0BSD.
+
+SPDX-License-Identifier: MIT OR Apache-2.0 OR 0BSD
+
+Third-party dependencies and separately licensed material retain their own
+terms. See docs/materials.md for the provenance of the mathematical inputs
+and docs/release.md for dependency and distribution information.

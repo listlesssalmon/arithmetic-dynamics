@@ -1,0 +1,11 @@
+/target/
+/search-runs/
+__pycache__/
+/answer-free/
+/release-evidence/*
+!/release-evidence/v1.0.0/
+/release-evidence/v1.0.0/*
+!/release-evidence/v1.0.0/acceptance.json
+!/release-evidence/v1.0.0/acceptance.md
+!/release-evidence/v1.0.0/dependency-licenses.json
+!/release-evidence/v1.0.0/regression.md

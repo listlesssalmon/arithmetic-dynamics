@@ -1,0 +1,212 @@
+[
+  {
+    "degree": 2,
+    "metric": "period",
+    "target": 3
+  },
+  {
+    "degree": 2,
+    "metric": "points",
+    "target": 9
+  },
+  {
+    "degree": 2,
+    "metric": "tail",
+    "target": 2
+  },
+  {
+    "degree": 3,
+    "metric": "period",
+    "target": 5
+  },
+  {
+    "degree": 3,
+    "metric": "points",
+    "target": 12
+  },
+  {
+    "degree": 3,
+    "metric": "tail",
+    "target": 4
+  },
+  {
+    "degree": 4,
+    "metric": "period",
+    "target": 6
+  },
+  {
+    "degree": 4,
+    "metric": "points",
+    "target": 15
+  },
+  {
+    "degree": 4,
+    "metric": "tail",
+    "target": 5
+  },
+  {
+    "degree": 5,
+    "metric": "period",
+    "target": 8
+  },
+  {
+    "degree": 5,
+    "metric": "points",
+    "target": 16
+  },
+  {
+    "degree": 5,
+    "metric": "tail",
+    "target": 7
+  },
+  {
+    "degree": 6,
+    "metric": "period",
+    "target": 8
+  },
+  {
+    "degree": 6,
+    "metric": "points",
+    "target": 19
+  },
+  {
+    "degree": 6,
+    "metric": "tail",
+    "target": 8
+  },
+  {
+    "degree": 7,
+    "metric": "period",
+    "target": 10
+  },
+  {
+    "degree": 7,
+    "metric": "points",
+    "target": 16
+  },
+  {
+    "degree": 7,
+    "metric": "tail",
+    "target": 9
+  },
+  {
+    "degree": 8,
+    "metric": "period",
+    "target": 11
+  },
+  {
+    "degree": 8,
+    "metric": "points",
+    "target": 19
+  },
+  {
+    "degree": 8,
+    "metric": "tail",
+    "target": 10
+  },
+  {
+    "degree": 9,
+    "metric": "period",
+    "target": 12
+  },
+  {
+    "degree": 9,
+    "metric": "points",
+    "target": 20
+  },
+  {
+    "degree": 9,
+    "metric": "tail",
+    "target": 11
+  },
+  {
+    "degree": 10,
+    "metric": "period",
+    "target": 13
+  },
+  {
+    "degree": 10,
+    "metric": "points",
+    "target": 21
+  },
+  {
+    "degree": 10,
+    "metric": "tail",
+    "target": 12
+  },
+  {
+    "degree": 11,
+    "metric": "period",
+    "target": 14
+  },
+  {
+    "degree": 11,
+    "metric": "points",
+    "target": 23
+  },
+  {
+    "degree": 11,
+    "metric": "tail",
+    "target": 13
+  },
+  {
+    "degree": 12,
+    "metric": "period",
+    "target": 15
+  },
+  {
+    "degree": 12,
+    "metric": "points",
+    "target": 25
+  },
+  {
+    "degree": 12,
+    "metric": "tail",
+    "target": 14
+  },
+  {
+    "degree": 13,
+    "metric": "period",
+    "target": 16
+  },
+  {
+    "degree": 13,
+    "metric": "points",
+    "target": 27
+  },
+  {
+    "degree": 13,
+    "metric": "tail",
+    "target": 15
+  },
+  {
+    "degree": 14,
+    "metric": "period",
+    "target": 17
+  },
+  {
+    "degree": 14,
+    "metric": "points",
+    "target": 23
+  },
+  {
+    "degree": 14,
+    "metric": "tail",
+    "target": 16
+  },
+  {
+    "degree": 15,
+    "metric": "period",
+    "target": 18
+  },
+  {
+    "degree": 15,
+    "metric": "points",
+    "target": 24
+  },
+  {
+    "degree": 15,
+    "metric": "tail",
+    "target": 17
+  }
+]

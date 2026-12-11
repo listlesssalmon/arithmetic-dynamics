@@ -1,0 +1,25 @@
+[package]
+name = "arithmetic-dynamics"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.100"
+authors = ["Gareth Smith"]
+license = "MIT OR Apache-2.0 OR 0BSD"
+description = "Exact arithmetic searches for rational preperiodic points, cycles and tails of polynomials"
+readme = "README.md"
+categories = ["mathematics", "science"]
+keywords = ["arithmetic-dynamics", "polynomial", "rational", "reproducibility"]
+exclude = ["/results/", "/release-evidence/", "/search-runs/", "/target/"]
+
+[features]
+default = ["manuscript-certificates"]
+manuscript-certificates = []
+
+[dependencies]
+malachite-base = "0.15"
+malachite-nz = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+overflow-checks = true
