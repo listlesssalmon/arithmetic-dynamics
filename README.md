@@ -1,6 +1,10 @@
 # Arithmetic dynamics over the rationals
 
-**arithmetic-dynamics** searches for polynomials over `Q` with many rational preperiodic points, long rational cycles, or long rational tails to fixed points. It accompanies Gareth Smith’s *Constructions of polynomials with many rational preperiodic points and long rational orbits*. The manuscript has three targets in each degree 2–15. Counts include the fixed point at infinity. The reported examples certify existence and attained lengths.
+**arithmetic-dynamics** does many things around the study of rational preperiodic points on polynomials. It's going through substantial rework at present and so is not especially useful in its current state. 
+
+## Manuscript
+Originally this was supporting material for a (now abandoned) formalish write-up project. Nonetheless the first pass at this is in the repo linked below. I intend to add my own much less formal notes to the repo at some stage.
+[Read the manuscript (PDF)](mathematics/Rational_preperiodic_points_on_polynomials.pdf)
 
 ## Install and reproduce a target
 
@@ -8,9 +12,6 @@ Use Rust 1.100 or newer on Linux, Windows, or macOS. The locked dependencies use
 
 ```sh
 cargo install --path . --locked
-arithmetic-dynamics search --degree 13 --points 27
-arithmetic-dynamics search --degree 15 --period 18
-arithmetic-dynamics search --degree 14 --tail 16
 ```
 
 To install the answer-free build in a separate location, run the following from the checkout root.
@@ -21,9 +22,7 @@ cargo install --path . --locked --no-default-features --root answer-free
 
 Run `answer-free/bin/arithmetic-dynamics` or `answer-free\bin\arithmetic-dynamics.exe` on Windows. `--version` displays the certificate feature. Both builds run the same searches. The default feature `manuscript-certificates` embeds a certificate fixture for `arithmetic-dynamics verify` without arguments. Both builds can verify a supplied polynomial or ordered orbit. The release acceptance suite builds with the certificate files physically absent.
 
-## Exact verification and exploration
-
-Coefficients go in ascending degree order. Use commas without empty entries. Tail length counts the arrows to the terminal fixed point.
+e terminal fixed point.
 
 ```sh
 arithmetic-dynamics verify --coeff "-29/4,0,1/4" --radius 8 --growth 17/16
@@ -52,30 +51,6 @@ Each invocation saves a new directory under `search-runs/`. See `summary.json` f
 
 Accepted witnesses can differ from the manuscript representatives. The [input inventory](docs/materials.md) discloses which data the build retains, including the degree-dependent recipes. Reproduction from these inputs does not replay the original discovery search.
 
-## Check the manuscript certificates
-
-The independent verifier uses Python 3.10 or newer and its standard library.
-
-```sh
-python3 independent/manuscript.py
-```
-
-This checks the 42 original examples in [the certificate catalogue](certificates/manuscript.json). Pass `--tex PATH` to compare it with the manuscript source as well. For the final manuscript PDF, `python3 independent/check_pdf.py PATH` checks the displayed data with Poppler’s `pdftotext`. Both comparisons check the projective totals in the polynomial and finite-set tables and the annotated periods and tail lengths against the listed nodes. Run `python3 -m unittest discover -s tests` for the parser regression tests.
-
-## Reproduce all targets
-
-The acceptance suite builds a fresh answer-free copy, runs the public search command for each of the 42 targets in a separate empty directory, and independently verifies each witness and every original certificate.
-
-```sh
-python3 scripts/release_acceptance.py --output release-evidence/my-run
-```
-
-Add `--offline` after caching the locked Cargo dependencies. The output includes JSON, a readable table, per-run logs, an input inventory and source checksums. For regression checks, run `cargo test --locked` and `cargo test --locked --no-default-features`. [Recorded release results](release-evidence/v1.0.0/acceptance.md)
-
-- [Algorithms and exactness](docs/algorithms.md)
-- [Search controls, work budgets and checkpoint behaviour](docs/unified-search.md)
-- [Retained mathematical inputs](docs/materials.md)
-- [Archival release and citation checklist](docs/release.md)
 
 ## Licensing
 
