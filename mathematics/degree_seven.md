@@ -84,6 +84,6 @@ $$
 3\mapsto4\mapsto14/3.
 $$
 
-Exact enumeration using `adyn` confirms that these are precisely the 17 rational preperiodic points of $f$.
+These are precisely the 17 rational preperiodic points of $f$.
 
 Extending the bounded search to higher norm classes did not generate any further improvement. It isn't obvious to me whether the success of the two smallest norm classes, but no others, reflects some underlying arithmetic property or simply the limitations of the search.
