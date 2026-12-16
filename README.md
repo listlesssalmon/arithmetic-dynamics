@@ -6,7 +6,7 @@
 Originally this was supporting material for a (now abandoned) formalish write-up project. Nonetheless the first pass at this is in the repo linked below. I intend to add my own much less formal notes to the repo at some stage.
 [Read the manuscript (PDF)](mathematics/manuscript.pdf)
 
-[Read the manuscript (PDF)](mathematics/degree_seven.md)
+Update- I made small progress in the degree 7 case see the notes [here](mathematics/degree_seven.md)
 
 ## Install and reproduce a target
 
