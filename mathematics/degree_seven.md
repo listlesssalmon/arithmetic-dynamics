@@ -1,7 +1,5 @@
 ## Degree seven: 17 rational preperiodic points
 
-*16 December 2026*
-
 The degree-seven polynomial
 
 
