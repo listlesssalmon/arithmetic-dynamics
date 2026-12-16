@@ -53,7 +53,7 @@ A=\{\pm5,\pm6,\pm11\},\qquad
 B=\{\pm1,\pm9,\pm10\}.
 $$
 
-A search using this pair in both orientations yields two examples with at least 16 rational preperiodic points:
+A search using this pair in both orientations yields two examples with 16 rational preperiodic points:
 
 $$
 g(x)=x-\frac{(-44/3-x)(x^2-25)(x^2-36)(x^2-121)}{100800}
