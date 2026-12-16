@@ -33,18 +33,20 @@ $$
 
 have monic root polynomials $P_A,P_B$ differing by a constant $K=P_A-P_B$.
 
-Applying the degree-raising construction (proposition 2 from [manuscript](manuscript.pdf)) gives the family of degree-seven polynomials
+Applying the degree-raising construction (Proposition 2 from [manuscript](manuscript.pdf)) gives the family of degree-seven polynomials
 
 $$
 F_t(x)=x+(t-x)\frac{P_A(x)}{K}.
 $$
 
-For generic $t\in\mathbb Q$, this gives at least 14 rational preperiodic points, including infinity. Additional points can be obtained by searching for coincidences among the parameters
+By choosing parameters of the form
 
 $$
 t=u+\frac{K(s-u)}{P_A(u)},
-\qquad s\in A\cup B,\quad u\notin A\cup B.
+\qquad s\in A\cup B,\quad u\notin A\cup B,
 $$
+
+we ensure that $F_t(u)=s$, giving at least 15 rational preperiodic points, including infinity, provided $t\notin A\cup B\cup\{u\}$. Further points can be obtained by searching for coincidences among these parameter values arising from distinct choices of $u$.
 
 The smallest positive integer norm admitting two distinct unordered positive representations is $N=91$, giving the pair
 
@@ -79,7 +81,7 @@ In addition to the twelve points in the PTE pair, the fixed point $14/3$ and inf
 $$
 -7\mapsto12,\qquad
 -6\mapsto11,\qquad
-3\mapsto4\mapsto14/3.
+3\mapsto4
 $$
 
 These are precisely the 17 rational preperiodic points of $f$.
