@@ -2,9 +2,11 @@
 
 **arithmetic-dynamics** does many things around the study of rational preperiodic points on polynomials. It's going through substantial rework at present and so is not especially useful in its current state. 
 
-## Manuscript
+## Mathematical Material
 Originally this was supporting material for a (now abandoned) formalish write-up project. Nonetheless the first pass at this is in the repo linked below. I intend to add my own much less formal notes to the repo at some stage.
-[Read the manuscript (PDF)](mathematics/Rational_preperiodic_points_on_polynomials.pdf)
+[Read the manuscript (PDF)](mathematics/manuscript.pdf)
+
+[Read the manuscript (PDF)](mathematics/degree_seven.md)
 
 ## Install and reproduce a target
 
