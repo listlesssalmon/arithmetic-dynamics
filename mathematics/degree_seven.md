@@ -33,7 +33,7 @@ $$
 
 have monic root polynomials $P_A,P_B$ differing by a constant $K=P_A-P_B$.
 
-Applying the degree-raising construction from the [manuscript](manuscript.pdf) gives the family of degree-seven polynomials
+Applying the degree-raising construction (proposition 2 from [manuscript](manuscript.pdf)) gives the family of degree-seven polynomials
 
 $$
 F_t(x)=x+(t-x)\frac{P_A(x)}{K}.
