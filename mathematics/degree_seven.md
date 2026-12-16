@@ -18,7 +18,7 @@ has 16 finite rational preperiodic points, and so 17 including the fixed point a
 
 ### Method
 
-There is an infinite family of symmetric ideal Prouhet–Tarry–Escott pairs of size six, arising from distinct representations of the same norm
+There is an infinite family of symmetric ideal Prouhet–Tarry–Escott pairs of size six, arising from distinct representations of the same norm ((see Hajdu and Tijdeman [1]))
 
 $$
 a^2+ab+b^2=c^2+cd+d^2=N.
@@ -85,3 +85,9 @@ $$
 These are precisely the 17 rational preperiodic points of $f$.
 
 Extending the bounded search to higher norm classes did not generate any further improvement. It isn't obvious to me whether the success of the two smallest norm classes, but no others, reflects some underlying arithmetic property or simply the limitations of the search.
+
+### References
+
+[1] L. Hajdu and R. Tijdeman, *The Diophantine equation
+$f(x)=g(y)$ for polynomials with simple rational roots*,
+J. Lond. Math. Soc. **108** (2023), 309–339.
