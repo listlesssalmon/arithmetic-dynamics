@@ -1,23 +1,24 @@
 [package]
-name = "arithmetic-dynamics"
-version = "1.0.0"
+name = "adyn"
+version = "0.1.0"
 edition = "2024"
-rust-version = "1.100"
-authors = ["Gareth Smith"]
-license = "MIT OR Apache-2.0 OR 0BSD"
-description = "Exact arithmetic searches for rational preperiodic points, cycles and tails of polynomials"
-readme = "README.md"
-categories = ["mathematics", "science"]
-keywords = ["arithmetic-dynamics", "polynomial", "rational", "reproducibility"]
-exclude = ["/results/", "/release-evidence/", "/search-runs/", "/target/"]
+rust-version = "1.85"
+license = "MIT"
+description = "Exact arithmetic dynamics of polynomials over the rationals"
 
-[features]
-default = ["manuscript-certificates"]
-manuscript-certificates = []
+[lib]
+name = "adyn"
+path = "src/lib.rs"
+
+[[bin]]
+name = "adyn"
+path = "src/main.rs"
 
 [dependencies]
-malachite-base = "0.15"
-malachite-nz = "0.15"
+num-bigint = "0.4.8"
+num-integer = "0.1.47"
+num-rational = "0.4.2"
+num-traits = "0.2.19"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
