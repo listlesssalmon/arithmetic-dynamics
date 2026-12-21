@@ -13,4 +13,4 @@ Subsequent to the above results there is an example that makes minor progress in
 
 ## Licensing
 
-The original software and documentation are available under your choice of MIT, Apache-2.0 or BSD Zero Clause (0BSD). The source archive declares its Cargo dependencies, which keep their own licences. [Project licences](LICENSE) · 
+The original software and documentation are available under your choice of MIT, Apache-2.0 or BSD Zero Clause (0BSD). The source archive declares its Cargo dependencies, which keep their own licences. [Project licences](LICENSE) 
