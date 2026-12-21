@@ -3,10 +3,10 @@
 **arithmetic-dynamics** does many things around the study of rational preperiodic points on polynomials. It's going through substantial rework at present and so is not especially useful in its current state. 
 
 ## Mathematical Material
-Originally this was supporting material for a (now abandoned) formalish write-up project. Nonetheless the first pass at this is in the repo linked below. I intend to add my own much less formal notes to the repo at some stage.
+Originally this was supporting material for an incomplete formalish write-up project. Nonetheless the first pass at this is in the repo linked below. I intend to add my own much less formal notes to the repo at some stage.
 [Read the manuscript (PDF)](mathematics/manuscript.pdf)
 
-Update - I have made minor progress in the degree 7 case see the notes [here](mathematics/degree_seven.md)
+Subsequent to the above results there is an example that makes minor progress in the degree 7 case see the notes [here](mathematics/degree_seven.md)
 
 
 
