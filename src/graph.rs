@@ -1,150 +1,153 @@
 use crate::{
-    exact::{Q, Z},
-    math::{self, Poly, Result, require},
+    Result,
+    arithmetic::{Q, Z},
+    polynomial::Polynomial,
+    require,
 };
-use std::collections::BTreeMap;
+use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Debug)]
+#[derive(Clone, Debug, Serialize)]
+pub struct Component {
+    pub cycle: Vec<Q>,
+    pub tails: Vec<Vec<Q>>,
+}
+#[derive(Clone, Debug, Serialize)]
 pub struct Graph {
     pub points: Vec<Q>,
-    pub period: usize,
-    pub tail: usize,
-    pub grid: usize,
-    pub radius: i64,
+    pub successors: Vec<Q>,
+    pub components: Vec<Component>,
+    pub max_period: usize,
+    pub max_tail: usize,
+    pub grid_size: usize,
+    pub denominator_bound: i64,
+    pub escape_radius: i64,
+    pub complete: bool,
 }
-impl Graph {
-    pub fn count(&self) -> usize {
-        self.points.len() + 1
+fn valuation(x: &Z, p: i64) -> usize {
+    let (mut n, p, mut k) = (x.clone(), Z::from(p), 0);
+    while !n.is_zero() && (&n % &p).is_zero() {
+        n = &n / &p;
+        k += 1
     }
+    k
 }
-
-fn binom(n: usize, k: usize) -> Z {
-    let mut c = Z::from(1);
-    for j in 0..k {
-        c = &c.mul_i((n - j) as i64) / &Z::from(j as i64 + 1);
+fn modulus(a: &[Z], d: &Z) -> Result<i64> {
+    let n = a.len() - 1;
+    let leading = a[n]
+        .abs()
+        .to_i64()
+        .ok_or("denominator modulus exceeds i64")?;
+    if leading > 1_000_000_000_000 {
+        return Ok(leading);
     }
-    c
-}
-pub fn escape(p: &[Q], radius: i64, growth: &Q) -> bool {
-    let Some(n) = math::degree(p) else {
-        return false;
-    };
-    if n < 2 || radius <= 0 || *growth <= Q::from(1) {
-        return false;
-    }
-    for s in [-1i64, 1] {
-        let sign = p[n].n.sign() as i64 * if s < 0 && n % 2 != 0 { -1 } else { 1 };
-        for j in 0..=n {
-            let mut c = Q::from(0);
-            for (i, a) in p.iter().enumerate().take(n + 1).skip(j) {
-                let factor = binom(i, j);
-                let factor = &factor * &Z::from(radius).pow(i - j);
-                let factor = factor.mul_i(sign * if s < 0 && i % 2 != 0 { -1 } else { 1 });
-                c = &c + &(a * &Q::new(factor, Z::from(1)));
+    let (mut m, mut rem, mut p) = (1, leading, 2);
+    while rem > 1 {
+        if p > rem / p {
+            p = rem
+        }
+        if rem % p == 0 {
+            let mut v: usize = 0;
+            while rem % p == 0 {
+                v += 1;
+                rem /= p
             }
-            if j == 0 {
-                c = &c - &(growth * &radius.into());
+            let mut k = v.saturating_sub(valuation(d, p)) / (n - 1);
+            for (i, c) in a[..n].iter().enumerate().filter(|(_, x)| !x.is_zero()) {
+                k = k.max(v.saturating_sub(valuation(c, p)) / (n - i))
             }
-            if j == 1 {
-                c = &c - growth;
-            }
-            if c.n.sign() < 0 {
-                return false;
+            for _ in 0..k {
+                m *= p
             }
         }
+        p += if p == 2 { 1 } else { 2 }
     }
-    true
+    Ok(m)
 }
-pub fn auto_radius(p: &[Q]) -> Result<i64> {
-    let n = math::degree(p).ok_or("zero polynomial")?;
-    require(n >= 2, "degree must be at least two")?;
-    let (a, d) = math::clear(p);
+pub fn auto_radius(f: &Polynomial) -> Result<i64> {
+    require(f.degree() >= 2, "degree must be at least two")?;
+    let (a, d) = f.clear();
+    let n = f.degree();
     let mut r = 2i64;
     loop {
         let x = Z::from(r);
         let rhs = a[..n]
             .iter()
             .rev()
-            .fold(Z::zero(), |sum, a| &(&sum * &x) + &a.abs());
+            .fold(Z::zero(), |s, a| &(&s * &x) + &a.abs());
         if &a[n].abs() * &x.pow(n) >= &rhs + &d.mul_i(r).mul_i(2) {
             return Ok(r);
         }
-        r = r
-            .checked_mul(2)
-            .ok_or("escape radius exceeds index range")?;
+        r = r.checked_mul(2).ok_or("escape radius exceeds i64")?
     }
 }
-
-fn valuation(x: &Z, p: i64) -> usize {
-    let mut n = x.clone();
-    let p = Z::from(p);
-    let mut k = 0;
-    while !n.is_zero() && (&n % &p).is_zero() {
-        n = &n / &p;
-        k += 1;
+fn binom(n: usize, k: usize) -> Z {
+    let mut c = Z::from(1);
+    for j in 0..k {
+        c = &c.mul_i((n - j) as i64) / &Z::from(j as i64 + 1)
     }
-    k
+    c
 }
-
-/// The manuscript grid always works. When its modulus is small enough to factor,
-/// remove denominator prime powers for which the leading term already dominates.
-fn grid_modulus(a: &[Z], d: &Z, refine: bool) -> Result<i64> {
-    let n = a.len() - 1;
-    let leading = a[n]
-        .abs()
-        .to_i64()
-        .ok_or("grid modulus exceeds index range")?;
-    if !refine || leading > 1_000_000_000_000 {
-        return Ok(leading);
+pub fn escape_certificate(f: &Polynomial, radius: i64, growth: &Q) -> bool {
+    let n = f.degree();
+    if n < 2 || radius <= 0 || *growth <= Q::from(1) {
+        return false;
     }
-    let mut modulus = 1i64;
-    let mut remaining = leading;
-    let mut p = 2i64;
-    while remaining > 1 {
-        if p > remaining / p {
-            p = remaining;
-        }
-        if remaining % p == 0 {
-            let mut v = 0usize;
-            while remaining % p == 0 {
-                v += 1;
-                remaining /= p;
+    for s in [-1i64, 1] {
+        let sign = f.leading().sign() as i64 * if s < 0 && n % 2 != 0 { -1 } else { 1 };
+        for j in 0..=n {
+            let mut c = Q::from(0);
+            for (i, a) in f.coefficients().iter().enumerate().take(n + 1).skip(j) {
+                let factor = &binom(i, j) * &Z::from(radius).pow(i - j);
+                let factor = factor.mul_i(sign * if s < 0 && i % 2 != 0 { -1 } else { 1 });
+                c = &c + &(a * &Q::from(factor));
             }
-            let mut k = (v.saturating_sub(valuation(d, p))) / (n - 1);
-            for (i, c) in a[..n].iter().enumerate().filter(|(_, c)| !c.is_zero()) {
-                k = k.max(v.saturating_sub(valuation(c, p)) / (n - i));
+            if j == 0 {
+                c = &c - &(growth * &Q::from(radius))
             }
-            for _ in 0..k {
-                modulus *= p;
-            } // divisor of leading
+            if j == 1 {
+                c = &c - growth
+            }
+            if c.sign() < 0 {
+                return false;
+            }
         }
-        p += if p == 2 { 1 } else { 2 };
     }
-    Ok(modulus)
+    true
 }
-pub fn enumerate(p: &Poly, radius: Option<(i64, Q)>, cap: usize, refine: bool) -> Result<Graph> {
-    let n = math::degree(p).ok_or("zero polynomial")?;
-    require(n >= 2, "degree must be at least two")?;
-    let r = match radius {
-        Some((r, c)) => {
-            require(escape(p, r, &c), "invalid escape certificate")?;
-            r
-        }
-        None => auto_radius(p)?,
+pub fn escapes(f: &Polynomial, x: &Q, r: i64) -> bool {
+    x.abs() >= Q::from(r) && f.eval(x).abs() > x.abs()
+}
+pub fn enumerate(f: &Polynomial, cap: usize) -> Result<Graph> {
+    enumerate_with_radius(f, cap, None)
+}
+pub fn enumerate_with_radius(
+    f: &Polynomial,
+    cap: usize,
+    radius: Option<(i64, Q)>,
+) -> Result<Graph> {
+    require(f.degree() >= 2, "points requires degree at least two")?;
+    let r = if let Some((r, g)) = radius {
+        require(
+            escape_certificate(f, r, &g),
+            "supplied radius/growth is not a valid escape certificate",
+        )?;
+        r
+    } else {
+        auto_radius(f)?
     };
-    let (a, d) = math::clear(&p[..=n]);
-    let q = grid_modulus(&a, &d, refine)?;
+    let (a, d) = f.clear();
+    let q = modulus(&a, &d)?;
     let b = r.checked_mul(q).ok_or("grid bound overflow")?;
-    let size = b
-        .checked_mul(2)
-        .and_then(|n| n.checked_sub(1))
-        .and_then(|n| usize::try_from(n).ok())
-        .ok_or("grid size overflow")?;
+    let size = usize::try_from(2 * i128::from(b) - 1).map_err(|_| "grid size overflow")?;
     require(
         size <= cap,
-        format!("grid has {size} points above budget {cap}"),
+        format!(
+            "certified grid has {size} points, above limit {cap}; no incomplete graph was returned"
+        ),
     )?;
     let qz = Z::from(q);
+    let n = f.degree();
     let terms: Vec<_> = a
         .iter()
         .enumerate()
@@ -152,74 +155,87 @@ pub fn enumerate(p: &Poly, radius: Option<(i64, Q)>, cap: usize, refine: bool) -
         .collect();
     let den = &d * &qz.pow(n - 1);
     let min = 1 - b;
-    let index = |x: i64| usize::try_from(x - min).expect("grid index validated");
     let mut edges = vec![None; size];
-    // Use checked i128 only when a global Horner magnitude bound fits.
-    let fast = terms
-        .iter()
-        .rev()
-        .fold(Z::zero(), |val, c| &val.mul_i(b) + &c.abs())
-        <= "170141183460469231731687303715884105727"
-            .parse::<Z>()
-            .unwrap();
-    let decode = |x: i64| (x >= min && x < b).then(|| index(x));
-    if fast
-        && den
-            <= "170141183460469231731687303715884105727"
-                .parse::<Z>()
-                .unwrap()
-    {
+    let fast = fits_native(&terms, &den, b);
+    if fast {
         let terms: Vec<i128> = terms
             .iter()
-            .map(|a| a.to_string().parse().unwrap())
+            .map(|x| x.to_string().parse().unwrap())
             .collect();
         let den: i128 = den.to_string().parse().unwrap();
         for (i, k) in (min..b).enumerate() {
-            let value = terms.iter().rev().fold(0i128, |v, a| v * i128::from(k) + a);
+            // `fast` proves this Horner bound fits i128 throughout the grid.
+            // Wrapping operations thus have ordinary integer semantics here,
+            // without redundant overflow branches in the hot loop.
+            let value = native_horner(&terms, k);
             if value % den == 0 {
-                edges[i] = i64::try_from(value / den).ok().and_then(decode);
+                let y = value / den;
+                if y >= i128::from(min) && y < i128::from(b) {
+                    edges[i] = Some((y as i64 - min) as usize);
+                }
             }
         }
     } else {
         for (i, k) in (min..b).enumerate() {
-            let value = terms.iter().rev().fold(Z::zero(), |mut value, term| {
-                value.mul_add_i(k, term);
-                value
+            let value = terms.iter().rev().fold(Z::zero(), |mut v, a| {
+                v.mul_add_i(k, a);
+                v
             });
             let (y, rem) = value.div_rem(&den);
             if rem.is_zero() {
-                edges[i] = y.to_i64().and_then(decode);
+                if let Some(y) = y.to_i64() {
+                    if y >= min && y < b {
+                        edges[i] = Some((y - min) as usize)
+                    }
+                }
             }
         }
     }
-    let kept = classify(&edges);
-    let mut period = 1;
-    let mut tail = 0;
-    let points = kept
-        .into_iter()
-        .enumerate()
-        .filter_map(|(i, meta)| {
-            meta.map(|(p, t)| {
-                period = period.max(p);
-                tail = tail.max(t);
-                Q::new(Z::from(min + i as i64), qz.clone())
-            })
-        })
-        .collect();
+    let meta = classify(&edges);
+    let mut pts = Vec::new();
+    let mut succ = Vec::new();
+    let (mut mp, mut mt) = (1, 0);
+    for (i, m) in meta.iter().enumerate() {
+        if let Some((p, t)) = m {
+            mp = mp.max(*p);
+            mt = mt.max(*t);
+            pts.push(Q::new(Z::from(min + i as i64), qz.clone()));
+            let j = edges[i].unwrap();
+            succ.push(Q::new(Z::from(min + j as i64), qz.clone()));
+        }
+    }
+    let components = components(&pts, &succ);
     Ok(Graph {
-        points,
-        period,
-        tail,
-        grid: size,
-        radius: r,
+        points: pts,
+        successors: succ,
+        components,
+        max_period: mp,
+        max_tail: mt,
+        grid_size: size,
+        denominator_bound: q,
+        escape_radius: r,
+        complete: true,
     })
 }
-
-pub fn classify(edges: &[Option<usize>]) -> Vec<Option<(usize, usize)>> {
-    let mut states = vec![None; edges.len()];
-    let mut seen = vec![usize::MAX; edges.len()];
-    let mut position = vec![0; edges.len()];
-    for start in 0..edges.len() {
+fn fits_native(terms: &[Z], den: &Z, b: i64) -> bool {
+    let i128_max: Z = "170141183460469231731687303715884105727".parse().unwrap();
+    terms
+        .iter()
+        .rev()
+        .fold(Z::zero(), |v, c| &v.mul_i(b) + &c.abs())
+        <= i128_max
+        && *den <= i128_max
+}
+fn native_horner(terms: &[i128], k: i64) -> i128 {
+    terms
+        .iter()
+        .rev()
+        .fold(0i128, |v, a| v.wrapping_mul(i128::from(k)).wrapping_add(*a))
+}
+fn classify(e: &[Option<usize>]) -> Vec<Option<(usize, usize)>> {
+    let mut states = vec![None; e.len()];
+    let (mut seen, mut pos) = (vec![usize::MAX; e.len()], vec![0; e.len()]);
+    for start in 0..e.len() {
         if states[start].is_some() {
             continue;
         }
@@ -230,24 +246,24 @@ pub fn classify(edges: &[Option<usize>]) -> Vec<Option<(usize, usize)>> {
                 None => Some(None),
                 Some(x) if states[x].is_some() => states[x],
                 Some(x) if seen[x] == start => {
-                    let cycle = trail.len() - position[x];
-                    for y in trail.drain(position[x]..) {
-                        states[y] = Some(Some((cycle, 0)));
+                    let c = trail.len() - pos[x];
+                    for y in trail.drain(pos[x]..) {
+                        states[y] = Some(Some((c, 0)))
                     }
-                    Some(Some((cycle, 0)))
+                    Some(Some((c, 0)))
                 }
                 Some(x) => {
                     seen[x] = start;
-                    position[x] = trail.len();
+                    pos[x] = trail.len();
                     trail.push(x);
-                    next = edges[x];
+                    next = e[x];
                     None
                 }
             };
-            if let Some(mut meta) = known {
+            if let Some(mut m) = known {
                 for x in trail.into_iter().rev() {
-                    meta = meta.map(|(p, t)| (p, t + 1));
-                    states[x] = Some(meta);
+                    m = m.map(|(p, t)| (p, t + 1));
+                    states[x] = Some(m)
                 }
                 break;
             }
@@ -255,10 +271,89 @@ pub fn classify(edges: &[Option<usize>]) -> Vec<Option<(usize, usize)>> {
     }
     states.into_iter().map(Option::flatten).collect()
 }
-pub fn layers(p: &Poly, input: &[Q]) -> BTreeMap<Q, Vec<Q>> {
-    let mut out = BTreeMap::<Q, Vec<Q>>::new();
-    for x in input {
-        out.entry(math::eval(p, x)).or_default().push(x.clone());
+pub(crate) fn components(p: &[Q], s: &[Q]) -> Vec<Component> {
+    let map: BTreeMap<_, _> = p.iter().cloned().zip(s.iter().cloned()).collect();
+    let mut cycles = Vec::<Vec<Q>>::new();
+    let mut used = BTreeSet::new();
+    for x in p {
+        if used.contains(x) {
+            continue;
+        }
+        let (mut path, mut where_) = (Vec::new(), BTreeMap::new());
+        let mut y = x.clone();
+        while !where_.contains_key(&y) && !used.contains(&y) {
+            where_.insert(y.clone(), path.len());
+            path.push(y.clone());
+            y = map[&y].clone()
+        }
+        if let Some(&i) = where_.get(&y) {
+            let c = path[i..].to_vec();
+            for z in &c {
+                used.insert(z.clone());
+            }
+            cycles.push(c)
+        }
     }
-    out
+    cycles
+        .into_iter()
+        .map(|cycle| {
+            let cs: BTreeSet<_> = cycle.iter().cloned().collect();
+            let mut tails = Vec::new();
+            for x in p {
+                if cs.contains(x) {
+                    continue;
+                }
+                let (mut q, mut y) = (vec![x.clone()], map[x].clone());
+                while !cs.contains(&y) && q.len() <= p.len() {
+                    q.push(y.clone());
+                    y = map[&y].clone()
+                }
+                if cs.contains(&y) {
+                    tails.push(q)
+                }
+            }
+            Component { cycle, tails }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::parse;
+    #[test]
+    fn quadratic() {
+        let f = parse::polynomial("x^2-29/16").unwrap();
+        let g = enumerate(&f, 10000).unwrap();
+        assert!(g.complete);
+        assert_eq!(g.points.len() + 1, 9);
+    }
+}
+#[cfg(test)]
+mod native_boundary {
+    use super::*;
+    #[test]
+    fn horner_prefixes_agree_at_signed_boundary() {
+        let max = i128::MAX;
+        let terms = [-1, -(max / 2)];
+        let zs: Vec<Z> = terms
+            .iter()
+            .map(|v| v.to_string().parse().unwrap())
+            .collect();
+        assert!(fits_native(&zs, &1.into(), 2));
+        for x in -2..=2 {
+            for i in 0..terms.len() {
+                let exact = zs[i..].iter().rev().fold(Z::zero(), |v, a| &v.mul_i(x) + a);
+                assert_eq!(native_horner(&terms[i..], x).to_string(), exact.to_string());
+            }
+        }
+        let mut unsafe_terms = zs;
+        unsafe_terms[0] = (-2).into();
+        assert!(!fits_native(&unsafe_terms, &1.into(), 2));
+        assert!(!fits_native(
+            &[1.into()],
+            &(&Z::from(2).pow(127) + &1.into()),
+            2
+        ));
+    }
 }

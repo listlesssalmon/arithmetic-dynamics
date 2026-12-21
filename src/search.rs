@@ -1,554 +1,373 @@
-use crate::{
-    data,
-    exact::Q,
-    graph,
-    math::{self, Poly, Result, require},
-};
-use std::time::Instant;
-use std::{
-    cmp::Reverse,
-    collections::{BTreeMap, BTreeSet},
-};
+use crate::{Result, arithmetic::Q, certificate::Certificate, construct, require};
+use serde::Serialize;
+use std::time::{Duration, Instant};
 
-pub struct Config {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Cycle,
+    Tail,
+}
+
+#[derive(Clone, Debug)]
+pub struct Options {
+    pub workers: usize,
+    pub memory_mb: usize,
     pub degree: usize,
+    pub length: Option<usize>,
+    pub seconds: u64,
+    pub budget: u64,
+    pub seed: u64,
     pub bound: i64,
-    pub denominator: i64,
-    pub budget: usize,
-    pub grid: usize,
-    pub minimum: usize,
-    pub start: usize,
-    pub top: usize,
-    pub invariant_fallback: bool,
-}
-pub struct Run<'a> {
-    pub kind: &'a str,
-    pub level: usize,
-    pub settings: &'a Config,
-    pub tried: usize,
-    pub checked: usize,
-    pub grid_skipped: usize,
-    pub sample_skipped: usize,
-    pub exceptional: usize,
-    pub best: usize,
-    best_complete: bool,
-    pub time: Instant,
-    ranking: Vec<(usize, Poly, graph::Graph)>,
-}
-impl<'a> Run<'a> {
-    pub fn new(kind: &'a str, level: usize, settings: &'a Config) -> Self {
-        println!(
-            "run mode={kind} level={level} degree={} bound={} denominator={} budget={} grid={} start={} minimum={} top={} threads=1",
-            settings.degree,
-            settings.bound,
-            settings.denominator,
-            settings.budget,
-            settings.grid,
-            settings.start,
-            settings.minimum,
-            settings.top
-        );
-        Self {
-            kind,
-            level,
-            settings,
-            tried: 0,
-            checked: 0,
-            grid_skipped: 0,
-            sample_skipped: 0,
-            exceptional: 0,
-            best: 0,
-            best_complete: false,
-            time: Instant::now(),
-            ranking: Vec::new(),
-        }
-    }
-    pub fn step(&mut self) -> bool {
-        self.tried += 1;
-        if self.tried % 10_000 == 0 {
-            eprintln!(
-                "{} candidate {} verified {}",
-                self.kind, self.tried, self.checked
-            );
-        }
-        self.tried > self.settings.start && self.tried - self.settings.start <= self.settings.budget
-    }
-    pub fn stopped(&self) -> bool {
-        self.tried > self.settings.start && self.tried - self.settings.start >= self.settings.budget
-    }
-    pub fn check(&mut self, f: &Poly) -> Result<()> {
-        self.check_with_points(f, &[])
-    }
-    pub fn check_with_points(&mut self, f: &Poly, known: &[Q]) -> Result<()> {
-        let answer = match graph::enumerate(f, None, self.settings.grid, true) {
-            Ok(g) => g,
-            Err(e) if e.starts_with("grid") || e.starts_with("escape radius") => {
-                self.grid_skipped += 1;
-                if self.settings.invariant_fallback && !known.is_empty() {
-                    let lower = known.len() + 1;
-                    if lower >= self.settings.minimum && lower > self.best {
-                        require(
-                            math::invariant_set(f, known),
-                            "construction supplied a non-invariant point set",
-                        )?;
-                        self.best = lower;
-                        self.best_complete = false;
-                        println!(
-                            "{}",
-                            serde_json::json!({
-                                "mode":self.kind, "level":self.level, "degree":f.len()-1, "lower_bound":lower,
-                                "coefficients":f.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                                "invariant_points":known.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                                "candidate":self.tried, "work":self.work(),
-                            })
-                        );
-                    }
-                }
-                return Ok(());
-            }
-            Err(e) => return Err(e),
-        };
-        self.checked += 1;
-        let count = answer.count();
-        if count >= self.settings.minimum && (count, true) > (self.best, self.best_complete) {
-            self.best = count;
-            self.best_complete = true;
-            self.emit(f, &answer, self.tried, 0);
-        }
-        if count >= self.settings.minimum && self.settings.top > 0 {
-            self.ranking.push((self.tried, f.clone(), answer));
-            self.ranking
-                .sort_by_key(|(i, _, g)| (Reverse(g.count()), *i));
-            self.ranking.truncate(self.settings.top);
-        }
-        Ok(())
-    }
-    fn work(&self) -> serde_json::Value {
-        serde_json::json!({"visited":self.tried, "exact_graphs":self.checked, "grid_skips":self.grid_skipped,
-                           "sample_skips":self.sample_skipped, "exceptional":self.exceptional})
-    }
-    fn emit(&self, f: &Poly, answer: &graph::Graph, candidate: usize, rank: usize) {
-        println!(
-            "{}",
-            serde_json::json!({
-                "mode":self.kind, "level":self.level, "degree":f.len()-1,
-                "count": answer.count(), "period":answer.period, "tail":answer.tail,
-                "radius":answer.radius, "grid_size":answer.grid,
-                "coefficients":f.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                "finite_points":answer.points.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                "candidate":candidate,"rank":rank,"verified":true,"elapsed_ms":self.time.elapsed().as_millis(),
-                "work":self.work()
-            })
-        );
-    }
-    pub fn summary(&self) {
-        for (i, (candidate, f, g)) in self.ranking.iter().enumerate() {
-            self.emit(f, g, *candidate, i + 1);
-        }
-        println!(
-            "done mode={} visited={} exact_graphs={} grid_skips={} sample_skips={} exceptional={} reported_best={} elapsed_ms={}",
-            self.kind,
-            self.tried,
-            self.checked,
-            self.grid_skipped,
-            self.sample_skipped,
-            self.exceptional,
-            self.best,
-            self.time.elapsed().as_millis()
-        );
-    }
+    pub support: Option<Vec<Q>>,
+    pub width: Option<usize>,
+    pub strategy: String,
 }
 
-pub fn combinations<T: Clone>(values: &[T], k: usize, mut visit: impl FnMut(&[T]) -> bool) {
-    if k > values.len() {
-        return;
-    }
-    let mut i: Vec<_> = (0..k).collect();
-    loop {
-        let row: Vec<_> = i.iter().map(|&j| values[j].clone()).collect();
-        if !visit(&row) {
-            break;
-        }
-        let Some(j) = (0..k).rev().find(|&j| i[j] < values.len() - k + j) else {
-            break;
-        };
-        i[j] += 1;
-        for l in j + 1..k {
-            i[l] = i[l - 1] + 1;
-        }
-    }
-}
-pub fn bounded_points(h: i64, q: i64) -> Vec<Q> {
-    let mut points = BTreeSet::new();
-    for b in 1..=q {
-        for a in -h..=h {
-            points.insert(&Q::from(a) / &Q::from(b));
-        }
-    }
-    points.into_iter().collect()
+#[derive(Debug, Serialize)]
+pub struct Report {
+    pub domain: serde_json::Value,
+    pub objective: String,
+    pub degree: usize,
+    pub target_length: usize,
+    pub strategy: String,
+    pub seed: u64,
+    pub coordinate_bound: i64,
+    pub candidates_examined: u64,
+    pub elapsed_ms: u128,
+    pub status: String,
+    pub finite_domain_complete: bool,
+    pub witness: Option<Certificate>,
 }
 
-pub fn pairs(
-    d: usize,
-    supplied: Option<(&str, &str)>,
-    extra: bool,
-) -> Result<Vec<(Vec<Q>, Vec<Q>)>> {
-    if let Some((a, b)) = supplied {
-        return Ok(vec![(math::rationals(a)?, math::rationals(b)?)]);
-    }
-    let mut pairs = Vec::new();
-    for row in data::rows(data::PAIRS).chain(data::rows(if extra { data::EXTRA } else { "" })) {
-        if d == 0 || row[0].parse() == Ok(d) {
-            pairs.push((math::rationals(row[1])?, math::rationals(row[2])?));
-        }
-    }
-    Ok(pairs)
+pub fn run(
+    kind: Kind,
+    opts: &Options,
+    progress: impl FnMut(u64, Duration, &str) + Send,
+) -> Result<Report> {
+    run_collect(kind, opts, None, progress)
 }
-
-pub fn pte(run: &mut Run, pairs: &[(Vec<Q>, Vec<Q>)]) -> Result<()> {
-    for (a, b) in pairs {
-        let (p, k) = math::pte(a, b)?;
-        require(
-            run.settings.degree == 0 || p.len() - 1 == run.settings.degree,
-            "wrong PTE size",
-        )?;
-        let points: Vec<_> = a.iter().chain(b).cloned().collect();
-        for u in &points {
-            for v in &points {
-                if u == v {
-                    continue;
-                }
-                if run.stopped() {
-                    return Ok(());
-                }
-                if run.step() {
-                    run.check_with_points(&math::affine(&p, &(&(v - u) / &k), u), &points)?;
-                }
-            }
-        }
-    }
-    Ok(())
-}
-
-pub fn normalise(p: &Poly, fibre_sets: &[Vec<Q>], run: &mut Run) -> Result<()> {
+pub fn run_collect(
+    kind: Kind,
+    opts: &Options,
+    collector: Option<crate::collection::Shared>,
+    progress: impl FnMut(u64, Duration, &str) + Send,
+) -> Result<Report> {
     require(
-        fibre_sets.len() >= 2 && fibre_sets.iter().all(|s| !s.is_empty()),
-        "need at least two nonempty fibres",
+        (1..=4).contains(&opts.workers) && (16..=4096).contains(&opts.memory_mb),
+        "workers must be 1..4 and search memory 16..4096 MiB",
     )?;
-    let flat: Vec<_> = fibre_sets.iter().flatten().cloned().collect();
-    require(math::distinct(&flat), "repeated fibre points")?;
-    let levels: Vec<_> = fibre_sets.iter().map(|s| math::eval(p, &s[0])).collect();
     require(
-        math::distinct(&levels)
-            && fibre_sets
-                .iter()
-                .zip(&levels)
-                .all(|(s, y)| s.iter().all(|x| math::eval(p, x) == *y)),
-        "not distinct constant fibres",
+        (2..=128).contains(&opts.degree),
+        "search degree must be at least 2",
     )?;
-    let targets: BTreeSet<_> = flat.iter().collect();
-    let diff = &levels[1] - &levels[0];
-    for u in &flat {
-        for v in &flat {
-            if u == v {
-                continue;
-            }
-            if run.stopped() {
-                return Ok(());
-            }
-            if !run.step() {
-                continue;
-            }
-            let slope = &(v - u) / &diff;
-            let offset = u - &(&slope * &levels[0]);
-            if levels[2..]
-                .iter()
-                .all(|c| targets.contains(&(&(&slope * c) + &offset)))
-            {
-                run.check_with_points(&math::affine(p, &slope, &offset), &flat)?;
-            }
-        }
-    }
-    Ok(())
-}
-fn symmetric(values: &[i64]) -> Vec<Q> {
-    values
-        .iter()
-        .flat_map(|&r| [Q::from(-r), Q::from(r)])
-        .collect()
-}
-
-pub fn multiple(run: &mut Run, norms: &[i64], fibres: usize, supplied: &[Vec<Q>]) -> Result<()> {
-    let d = run.settings.degree;
-    if supplied.len() >= 2 {
-        require(
-            supplied.iter().all(|s| s.len() == d),
-            "full fibres must each have degree-many points",
-        )?;
-        return normalise(&math::roots(&supplied[0]), supplied, run);
-    }
-    let setup = Instant::now();
-    let mut groups = BTreeMap::<ZKey, Vec<Vec<Q>>>::new();
-    let h = run.settings.bound;
-    match d {
-        2 => {
-            let roots = norms
-                .iter()
-                .copied()
-                .map(|r| symmetric(&[r]))
-                .collect::<Vec<_>>();
-            if !roots.is_empty() {
-                groups.insert(ZKey::Norm(0), roots);
-            } else {
-                groups.insert(ZKey::Norm(0), (1..=h).map(|r| symmetric(&[r])).collect());
-            }
-        }
-        4 | 6 => {
-            for a in 1..=h {
-                for b in a + 1..=h {
-                    let n = a * a + b * b + if d == 6 { a * b } else { 0 };
-                    if !norms.is_empty() && !norms.contains(&n) {
-                        continue;
-                    }
-                    let row = if d == 6 {
-                        symmetric(&[a, b, a + b])
-                    } else {
-                        symmetric(&[a, b])
-                    };
-                    groups.entry(ZKey::Norm(n)).or_default().push(row);
-                }
-            }
-        }
-        _ => groups = moment_groups(d, h, run.settings.budget),
-    }
-    println!(
-        "setup mode=multiple phase=fibre_groups elapsed_ms={} groups={}",
-        setup.elapsed().as_millis(),
-        groups.len()
-    );
-    for (key, g) in &groups {
-        if g.len() < fibres {
-            continue;
-        }
-        let mut error = None;
-        combinations(g, fibres, |sets| {
-            if run.stopped() {
-                return false;
-            }
-            if !norms.is_empty() {
-                println!("arithmetic input {key:?} with roots {:?}", sets);
-            }
-            error = normalise(&math::roots(&sets[0]), sets, run).err();
-            error.is_none()
-        });
-        if let Some(e) = error {
-            return Err(e);
-        }
-        if run.stopped() {
-            break;
-        }
-    }
-    Ok(())
-}
-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum ZKey {
-    Norm(i64),
-    Moments(Vec<Q>),
-}
-fn moment_groups(d: usize, bound: i64, cap: usize) -> BTreeMap<ZKey, Vec<Vec<Q>>> {
-    let mut groups = BTreeMap::<_, Vec<_>>::new();
-    let mut n = 0;
-    let inputs: Vec<Q> = (0..=bound).map(Q::from).collect();
-    combinations(&inputs, d, |s| {
-        if n >= cap {
-            return false;
-        }
-        groups
-            .entry(ZKey::Moments(math::powers(s, d - 1)))
-            .or_default()
-            .push(s.to_vec());
-        n += 1;
-        true
-    });
-    println!("scanned {n} root subsets (cap {cap})");
-    groups
-}
-pub fn generate_pte(run: &mut Run) -> Result<()> {
-    let groups = moment_groups(run.settings.degree, run.settings.bound, run.settings.budget);
-    for g in groups.values().filter(|g| g.len() > 1) {
-        let mut error = None;
-        combinations(g, 2, |row| {
-            error = pte(run, &[(row[0].clone(), row[1].clone())]).err();
-            error.is_none() && !run.stopped()
-        });
-        if let Some(e) = error {
-            return Err(e);
-        }
-        if run.stopped() {
-            break;
-        }
-    }
-    Ok(())
-}
-
-pub fn manuscript_partial(d: usize) -> Result<Vec<Q>> {
-    let a: &[i64] = match d {
-        7 => &[13, 23, 31],
-        14 => &[2, 6, 9, 10, 13, 14, 18],
-        15 => &[4, 7, 8, 11, 12, 15, 16],
-        _ => return Err("supply --roots for this degree".into()),
+    require(opts.seconds > 0, "--seconds must be positive")?;
+    require(opts.budget > 0, "--budget must be positive")?;
+    require(opts.bound >= 1, "--bound must be positive")?;
+    let baseline = if kind == Kind::Cycle {
+        opts.degree + 1
+    } else {
+        opts.degree
     };
-    let mut roots = symmetric(a);
-    if d % 2 != 0 {
-        roots.push(0.into());
-    }
-    Ok(roots)
-}
-pub fn partial(
-    run: &mut Run,
-    roots: &[Q],
-    chosen: &[Q],
-    inputs: &[Q],
-    broad: bool,
-    offsets: &[Q],
-) -> Result<()> {
-    require(
-        roots.len() == run.settings.degree && math::distinct(roots),
-        "invalid zero fibre",
-    )?;
-    let p = math::roots(roots);
-    if !chosen.is_empty() {
-        require(
-            math::distinct(chosen) && chosen.len() < roots.len(),
-            "invalid partial fibre",
-        )?;
-        let (h, rem) = math::div_monic(&p, &math::roots(chosen))?;
-        require(
-            math::degree(&rem) == Some(0),
-            "chosen points do not have a common nonzero level",
-        )?;
-        println!(
-            "partial remainder K={} residual={}",
-            rem[0],
-            data::json_list(&h)
-        );
-        return normalise(&p, &[roots.to_vec(), chosen.to_vec()], run);
-    }
-    let setup = Instant::now();
-    let groups = graph::layers(&p, inputs);
-    let values: Vec<_> = inputs.iter().map(|x| math::eval(&p, x)).collect();
-    println!(
-        "setup mode=partial phase=sample_levels elapsed_ms={} sample_points={} level_groups={}",
-        setup.elapsed().as_millis(),
-        inputs.len(),
-        groups.len()
-    );
-    let mut seen = BTreeSet::new();
-    let targets = if broad { inputs } else { roots };
-    let bx = if offsets.is_empty() { roots } else { offsets };
-    for b in bx {
-        for (level, xs) in &groups {
-            if level.is_zero() {
-                continue;
-            }
-            let mut choices = targets.to_vec();
-            // f(x)=±x discovers extra fixed points and two-cycles in odd models.
-            for x in xs {
-                choices.extend([x.clone(), -x]);
-            }
-            for y in &choices {
-                let scale = &(y - b) / level;
-                if scale.is_zero() || !seen.insert((b.clone(), scale.clone())) {
-                    continue;
-                }
-                if run.stopped() {
-                    return Ok(());
-                }
-                if !run.step() {
-                    continue;
-                }
-                let arrows: Vec<_> = values
-                    .iter()
-                    .map(|value| {
-                        let y = &(value * &scale) + b;
-                        inputs.binary_search(&y).ok()
-                    })
-                    .collect();
-                let surviving = graph::classify(&arrows);
-                let local = surviving.iter().filter(|x| x.is_some()).count() + 1;
-                // Lower-bound trigger only. Other candidates may have extra points outside the sample.
-                if local >= run.settings.minimum.max(1) {
-                    let known: Vec<_> = if run.settings.invariant_fallback {
-                        inputs
-                            .iter()
-                            .zip(surviving)
-                            .filter_map(|(x, state)| state.map(|_| x.clone()))
-                            .collect()
-                    } else {
-                        Vec::new()
-                    };
-                    run.check_with_points(&math::affine(&p, &scale, b), &known)?;
-                } else {
-                    run.sample_skipped += 1;
-                }
-            }
+    let target = opts.length.unwrap_or_else(|| {
+        if kind == Kind::Cycle && opts.degree % 2 == 1 {
+            opts.degree + 3
+        } else {
+            baseline + 1
         }
+    });
+    require(target >= 2, "target orbit length is too short")?;
+    let strategy = choose_strategy(kind, opts.degree, target, &opts.strategy)?;
+    let start = Instant::now();
+
+    if collector.is_none()
+        && target == baseline
+        && opts.support.is_none()
+        && opts.strategy == "auto"
+    {
+        let c = construct::elementary(opts.degree, kind == Kind::Tail)?;
+        let cert = construct::certificate(&c);
+        return Ok(Report {
+            domain: serde_json::json!({"construction":"binomial"}),
+            objective: objective(kind).into(),
+            degree: opts.degree,
+            target_length: target,
+            strategy: "elementary_binomial".into(),
+            seed: opts.seed,
+            coordinate_bound: opts.bound,
+            candidates_examined: 1,
+            elapsed_ms: start.elapsed().as_millis(),
+            status: "witness_found".into(),
+            finite_domain_complete: false,
+            witness: Some(cert),
+        });
     }
-    Ok(())
+
+    moment_search(kind, opts, target, &strategy, collector, progress)
 }
 
-pub fn lifts(
-    run: &mut Run,
-    a: &[Q],
-    b: &[Q],
-    points: &[Q],
-    direct: &[Q],
-    only_root: Option<&Q>,
-) -> Result<()> {
-    let p = math::roots(a);
-    require(!b.is_empty(), "lift needs nonzero-level points")?;
-    let k = math::eval(&p, &b[0]);
+fn choose_strategy(kind: Kind, degree: usize, length: usize, requested: &str) -> Result<String> {
+    let automatic = requested == "auto";
+    let result = if automatic && kind == Kind::Cycle && degree % 2 == 1 && length % 2 == 0 {
+        "odd"
+    } else if automatic {
+        "general"
+    } else {
+        requested
+    };
     require(
-        !k.is_zero() && b.iter().all(|x| math::eval(&p, x) == k),
-        "invalid lift level",
+        matches!(result, "general" | "odd"),
+        "--strategy must be auto, general, or odd",
     )?;
-    let setup = Instant::now();
-    let mut params = BTreeMap::<Q, Option<(&Q, &Q)>>::new();
-    for t in direct {
-        params.insert(t.clone(), None);
-    }
-    for u in points {
-        for root in a.iter().filter(|a| only_root.is_none_or(|r| r == *a)) {
-            if let Ok(t) = math::lift_parameter(&p, &k, u, root) {
-                params.insert(t, Some((u, root)));
-            }
-        }
-    }
-    println!(
-        "setup mode=lift phase=parameters elapsed_ms={} u_inputs={} parameters={}",
-        setup.elapsed().as_millis(),
-        points.len(),
-        params.len()
-    );
-    for (t, extra) in params {
-        if run.stopped() {
+    require(
+        result != "odd" || (kind == Kind::Cycle && degree % 2 == 1 && length % 2 == 0),
+        "odd strategy requires an odd degree and an even cycle length",
+    )?;
+    Ok(result.into())
+}
+
+fn objective(kind: Kind) -> &'static str {
+    if kind == Kind::Cycle { "cycle" } else { "tail" }
+}
+
+fn moment_search(
+    kind: Kind,
+    opts: &Options,
+    target: usize,
+    strategy: &str,
+    collector: Option<crate::collection::Shared>,
+    mut progress: impl FnMut(u64, Duration, &str) + Send,
+) -> Result<Report> {
+    use crate::moment as m;
+    let start = Instant::now();
+    let tail = kind == Kind::Tail;
+    let odd = strategy == "odd";
+    let n = if odd { target / 2 } else { target }
+        .checked_add(usize::from(tail))
+        .ok_or("length overflow")?;
+    require(
+        if odd {
+            n <= 31 && n > opts.degree / 2
+        } else {
+            n <= 24 && n > opts.degree
+        },
+        "general search needs degree < support size <= 24",
+    )?;
+    let width = opts.width.unwrap_or(n.min(if odd { 12 } else { 10 }));
+    require(
+        (2..=14).contains(&width),
+        "assignment width must be 2 through 14",
+    )?;
+    // Allow for vector growth and hash-table reallocation, including the widest
+    // fingerprint key. Fixed-size setup and worker stacks have a separate reserve.
+    let workers = if odd { opts.workers } else { 1 };
+    let usable = opts.memory_mb.saturating_sub(8 + 4 * workers) * 1024 * 1024 / workers;
+    require(
+        usable >= 1024 * 1024,
+        "memory budget too small for requested workers",
+    )?;
+    let key_bytes = if n.saturating_sub(if odd { opts.degree / 2 } else { opts.degree } + 1) > 4 {
+        1024
+    } else {
+        256
+    };
+    let max_entries = usable / key_bytes;
+    let k = width.min(n) / 2;
+    let table_bound = (1..=k).product::<usize>() * if odd { 1 << k } else { 1 };
+    require(
+        odd || table_bound.min(opts.budget as usize) <= max_entries,
+        "memory budget too small for assignment table; reduce width or increase --memory-mb",
+    )?;
+    let mut examined = 0;
+    let mut grids = 0;
+    let mut witness = None;
+    let mut complete = true;
+    let mut indices: Vec<i64> = (0..n as i64).collect();
+    let mut status = "finite_domain_exhausted";
+    let mut last = Instant::now();
+    loop {
+        if start.elapsed().as_secs() >= opts.seconds {
+            status = "time_limit";
+            complete = false;
             break;
         }
-        if !run.step() {
-            continue;
+        if examined >= opts.budget {
+            status = "candidate_budget";
+            complete = false;
+            break;
         }
-        let Ok((f, points)) = math::lift_at(&p, &k, a, b, &t, extra) else {
-            run.exceptional += 1;
-            continue;
+        let support = if let Some(x) = &opts.support {
+            require(x.len() == n, "support size differs from target")?;
+            x.clone()
+        } else {
+            if indices[n - 1] > opts.bound - i64::from(odd) {
+                break;
+            }
+            indices
+                .iter()
+                .map(|&i| Q::from(i + i64::from(odd)))
+                .collect()
         };
-        let old = run.best;
-        run.check_with_points(&f, &points)?;
-        if run.best > old {
-            println!(
-                "lift details t={t} level={k} extra={extra:?} guaranteed={}",
-                points.len() + 1
-            );
+        let config = m::Options {
+            collector: collector.clone(),
+            degree: opts.degree,
+            budget: opts.budget - examined,
+            width,
+            trials: 16,
+            seed: opts.seed.wrapping_add(grids),
+            skip_trials: 0,
+        };
+        let mut tick = |_, l| {
+            if last.elapsed().as_secs() >= 1 {
+                progress(examined + l, start.elapsed(), strategy);
+                last = Instant::now()
+            }
+            start.elapsed().as_secs() >= opts.seconds
+        };
+        let result = if odd {
+            m::signed(
+                support.clone(),
+                &config,
+                workers,
+                if table_bound <= max_entries {
+                    3_000_000
+                } else {
+                    max_entries as u64
+                },
+                &mut tick,
+            )
+        } else {
+            m::search(
+                support.clone(),
+                if tail { m::Kind::Tail } else { m::Kind::Cycle },
+                &config,
+                &mut tick,
+            )
+        }?;
+        examined += result.leaves;
+        grids += 1;
+        if let Some(points) = result.certificate {
+            let f = m::ordered(opts.degree, &points, tail)?;
+            let cert = Certificate::SearchWitness {
+                polynomial: f.coefficients().to_vec(),
+                degree: opts.degree,
+                points,
+                tail,
+                strategy: strategy.into(),
+                parameters: serde_json::json!({"support":support,"width":width,"seed":config.seed,"trials":result.trials}),
+                complete_graph: false,
+            };
+            cert.verify()?;
+            witness = Some(cert);
+            status = "witness_found";
+            complete = false;
+            break;
+        }
+        complete &= result.exhausted;
+        if opts.support.is_some() {
+            break;
+        }
+        // Colexicographic order visits compact supports first.
+        let i = (0..n)
+            .find(|&i| i + 1 == n || indices[i] + 1 < indices[i + 1])
+            .unwrap();
+        indices[i] += 1;
+        for (j, x) in indices[..i].iter_mut().enumerate() {
+            *x = j as i64
         }
     }
-    Ok(())
+    if !complete && witness.is_none() {
+        status = if start.elapsed().as_secs() >= opts.seconds {
+            "time_limit"
+        } else if examined >= opts.budget {
+            "candidate_budget"
+        } else {
+            "heuristic_domain_finished"
+        }
+    }
+    Ok(Report {
+        domain: serde_json::json!({"fixed_support":opts.support,"support_size":n,"integer_min":i64::from(odd),"integer_max":opts.bound,"width":width,"workers":workers,"memory_mb":opts.memory_mb,"seconds":opts.seconds,"leaf_budget":opts.budget,"supports_examined":grids,"odd_symmetry":odd,"fixed_endpoint":tail}),
+        objective: objective(kind).into(),
+        degree: opts.degree,
+        target_length: target,
+        strategy: strategy.into(),
+        seed: opts.seed,
+        coordinate_bound: opts.bound,
+        candidates_examined: examined,
+        elapsed_ms: start.elapsed().as_millis(),
+        status: status.into(),
+        finite_domain_complete: complete,
+        witness,
+    })
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::polynomial::Polynomial;
+    #[test]
+    fn answer_free_discovery_is_reproducible() {
+        let o = Options {
+            workers: 1,
+            memory_mb: 256,
+            degree: 3,
+            length: Some(4),
+            seconds: 1,
+            budget: 100,
+            seed: 7,
+            bound: 3,
+            support: None,
+            width: None,
+            strategy: "odd".into(),
+        };
+        let a = run(Kind::Cycle, &o, |_, _, _| {}).unwrap();
+        let b = run(Kind::Cycle, &o, |_, _, _| {}).unwrap();
+        assert_eq!(a.status, "witness_found");
+        assert_eq!(a.strategy, "odd");
+        assert_eq!(
+            serde_json::to_string(&a.witness).unwrap(),
+            serde_json::to_string(&b.witness).unwrap()
+        );
+    }
+    #[test]
+    fn bounded_failure_is_honest() {
+        let o = Options {
+            workers: 1,
+            memory_mb: 256,
+            degree: 8,
+            length: Some(20),
+            seconds: 1,
+            budget: 1,
+            seed: 1,
+            bound: 2,
+            support: None,
+            width: None,
+            strategy: "general".into(),
+        };
+        let r = run(Kind::Cycle, &o, |_, _, _| {}).unwrap();
+        assert_eq!(r.status, "finite_domain_exhausted");
+        assert!(r.finite_domain_complete);
+    }
+
+    #[test]
+    fn later_degree_41_odd_witness_verifies_in_new_core() {
+        // Post-publication period-44 witness. Reconstructing the polynomial
+        // from the orbit avoids trusting its stored coefficient list.
+        let text = "2,-9,15,-7,-3,23,6,-20,10,-19,18,-16,-11,-4,-5,22,13,-17,21,8,-14,12,-2,9,-15,7,3,-23,-6,20,-10,19,-18,16,11,4,5,-22,-13,17,-21,-8,14,-12";
+        let points: Vec<Q> = text.split(',').map(|x| x.parse().unwrap()).collect();
+        let outputs: Vec<_> = points
+            .iter()
+            .cycle()
+            .skip(1)
+            .take(points.len())
+            .cloned()
+            .collect();
+        let f = Polynomial::interpolate(&points, &outputs).unwrap();
+        assert_eq!(f.degree(), 41);
+        assert!(points.iter().zip(outputs).all(|(x, y)| f.eval(x) == y));
+        assert!(
+            f.coefficients()
+                .iter()
+                .enumerate()
+                .all(|(i, c)| i % 2 == 1 || c.is_zero())
+        );
+    }
 }
