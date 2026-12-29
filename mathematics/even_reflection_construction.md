@@ -122,3 +122,38 @@ The following functional graphs have been verified using
 ### Degree 12
 
 ![Degree 12 reflected fixed-point construction](../figures/reflect_d12.svg)
+
+### Degree 14?
+One can hope that the weaker power sum requirements, albeit with reflection symmetry imposed, could allow progress beyond the current 23 projective preperiodic points in degree 14> Unfortunately there does not (yet!) appear to be a suitable solution.
+We can relax the construction further by allowing a cofactor
+$H(x)$ which need not split over the rationals, and requiring
+only that
+
+$$
+f(x)=x+\frac{P_A(x)H(x)}{K}
+$$
+
+be even. Each rational root of $P_A$ is still a fixed point,
+and its negative maps directly to it.
+
+Using a cubic cofactor, we obtain the degree-14 polynomial
+
+$$
+\begin{aligned}
+f(x)=\frac{1}{39742007235840000}\big(&x^{14}
+-4921x^{12}+9321837x^{10}\\
+&-8471689627x^8+3721890886798x^6\\
+&-678896038007208x^4\\
+&+26328150234612864x^2\\
+&-65394974860959744\big).
+\end{aligned}
+$$
+
+This has eleven rational fixed points, their eleven negatives,
+and the fixed point at infinity, giving exactly 23 projective
+preperiodic points. Although this only ties our existing best,
+it demonstrates that the construction remains useful without
+requiring the fixed-point polynomial to split completely.
+
+![Degree 14 cubic cofactor construction](../figures/d14_cubiccofactor_23_001.svg)
+
