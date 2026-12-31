@@ -116,10 +116,12 @@ The following functional graphs have been verified using
 ![Degree 8 reflected fixed-point construction](../figures/reflect_d8.svg)
 
 ### Degree 10
+(x^10-7125*x^8+17044938*x^6-14990406250*x^4+3087512625861*x^2-60062233619025)/11158821273600
 
 ![Degree 10 reflected fixed-point construction](../figures/reflect_d10.svg)
 
 ### Degree 12
+(x^12-297870*x^10+32329262967*x^8-1528324499906660*x^6+28622067890782365663*x^4-127038117845999489143470*x^2+21970866182076891982999369)/2259220053295319482368000
 
 ![Degree 12 reflected fixed-point construction](../figures/reflect_d12.svg)
 
