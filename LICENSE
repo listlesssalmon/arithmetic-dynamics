@@ -10,5 +10,4 @@ your choice of any one of the following licenses.
 SPDX-License-Identifier: MIT OR Apache-2.0 OR 0BSD
 
 Third-party dependencies and separately licensed material retain their own
-terms. See docs/materials.md for the provenance of the mathematical inputs
-and docs/release.md for dependency and distribution information.
+terms.
