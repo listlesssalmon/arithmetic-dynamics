@@ -2,7 +2,7 @@
 
 For even degrees we can construct polynomials with many rational preperiodic points by exploiting reflection symmetry. The idea is to make every finite fixed point rational and pick up its negative for free.
 
-It turns out that our 15-point quartic and 19-point sextic both arise this way. In degree eight we get an infinite family attaining 19 points.
+Our 15-point quartic already has this symmetry. In degree six we get a second example with 19 points, this time with six finite rational fixed points. In degree eight we get an infinite family attaining 19 points.
 
 For some related examples see [Odd polynomials and their fibres](odd_polynomials.md). The [plain text polynomials](#plain-text-polynomials) are at the end.
 
@@ -70,17 +70,15 @@ In degree twelve, for example, it suffices to find two disjoint sets of six posi
 
 The following counts include infinity. The functional graphs have been verified using `adyn`.
 
-| Degree | Finite fixed points | Other finite points¹ | Total |
-|---:|---:|---:|---:|
-| 2 | 2 | 1 | 6 |
-| 4 | 4 | 6 | 15 |
-| 6 | 6 | 6 | 19 |
-| 8 | 8 | 2 | 19 |
-| 10 | 10 | 0 | 21 |
-| 12 | 12 | 0 | 25 |
-| 14 (cubic cofactor) | 11 | 0 | 23 |
-
-¹ After accounting for the fixed points and their negatives.
+| Degree | Points in $A\cup(-A)$ | Other finite points | Point at infinity | Total projective points |
+|---:|---:|---:|---:|---:|
+| 2 | 4 | 1 | 1 | 6 |
+| 4 | 8 | 6 | 1 | 15 |
+| 6 | 12 | 6 | 1 | 19 |
+| 8 | 16 | 2 | 1 | 19 |
+| 10 | 20 | 0 | 1 | 21 |
+| 12 | 24 | 0 | 1 | 25 |
+| 14 (cubic cofactor) | 22 | 0 | 1 | 23 |
 
 ### Degree 2
 
@@ -123,6 +121,8 @@ $$
 ![Degree-four functional graph in the centred coordinates](../figures/reflect_d4.svg)
 
 ### Degree 6
+
+The sextic in Table 4 of the [manuscript](manuscript.pdf) gets its 19 points from three completely split fibres. Each of $-37,-29,2$ is fixed and has six rational preimages. Here we get the same total with twice as many finite rational fixed points.
 
 The sextic
 
@@ -346,44 +346,25 @@ The eleven rational fixed points, their eleven negatives and infinity give exact
 
 These use the same coordinates as the graphs. In particular the quartic is in its centred form.
 
-### Degree 2
-
 ```text
+Degree 2
 x^2-2
-```
 
-### Degree 4
-
-```text
+Degree 4
 (-x^4+2210*x^2-475969)/10080
-```
 
-### Degree 6
-
-```text
+Degree 6
 (x^6-875*x^4+169939*x^2-491625)/322560
-```
 
-### Degree 8
-
-```text
+Degree 8
 (x^8-2100*x^6+1370838*x^4-294145300*x^2+14343490161)/425779200
-```
 
-### Degree 10
-
-```text
+Degree 10
 (x^10-7125*x^8+17044938*x^6-14990406250*x^4+3087512625861*x^2-60062233619025)/11158821273600
-```
 
-### Degree 12
-
-```text
+Degree 12
 (x^12-297870*x^10+32329262967*x^8-1528324499906660*x^6+28622067890782365663*x^4-127038117845999489143470*x^2+21970866182076891982999369)/2259220053295319482368000
-```
 
-### Degree 14
-
-```text
+Degree 14
 (x^14-4921*x^12+9321837*x^10-8471689627*x^8+3721890886798*x^6-678896038007208*x^4+26328150234612864*x^2-65394974860959744)/39742007235840000
 ```

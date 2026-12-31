@@ -152,26 +152,16 @@ Negating these arrows gives five more. This gives the same total as the composit
 
 ## Plain text polynomials
 
-### Degree 15
-
 ```text
+Degree 15
 (-x^15+1400*x^13-762202*x^11+201064600*x^9-25687924493*x^7+1300149764200*x^5-5978134892304*x^3+4703472748800*x+198766503936000)/99383251968000
-```
 
-### Degree 9, cubic composition
-
-```text
+Degree 9, cubic composition
 (x^9-257187*x^7+22048384323*x^5-688457684261089*x^3+5006205341273102400*x)/540267004892160000
-```
 
-### Degree 5
-
-```text
+Degree 5
 (x^5-650*x^3+84169*x)/20160
-```
 
-### Degree 9, nine finite fixed points
-
-```text
+Degree 9, nine finite fixed points
 (-x^9+2580*x^7-2395638*x^5+946244020*x^3-122716702161*x)/11070259200
 ```
