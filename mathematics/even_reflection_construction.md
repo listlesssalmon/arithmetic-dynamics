@@ -1,144 +1,331 @@
 # Even Reflection Construction
 
-For even degrees, we can construct polynomials with many rational
-preperiodic points by exploiting reflection symmetry. This gives
-a construction closely related to ideal Prouhet–Tarry–Escott (PTE)
-solutions, but with slightly weaker arithmetic requirements.
+For even degrees we can construct polynomials with many rational preperiodic points by exploiting reflection symmetry. The idea is to make every finite fixed point rational and pick up its negative for free.
+
+It turns out that our 15-point quartic and 19-point sextic both arise this way. In degree eight we get an infinite family attaining 19 points.
+
+For some related examples see [Odd polynomials and their fibres](odd_polynomials.md). The [plain text polynomials](#plain-text-polynomials) are at the end.
 
 ## Construction
 
-Let $d$ be even and let $A=\{a_1,\ldots,a_d\}$ be a set of nonzero
-rational numbers with distinct absolute values, satisfying
+Let $d$ be even and let $A=\{a_1,\ldots,a_d\}$ be a set of nonzero rational numbers with distinct absolute values, satisfying
 
 $$
-\sum_{i=1}^{d} a_i^k=0
+\sum_{i=1}^d a_i^k=0
 \qquad(k=1,3,5,\ldots,d-3).
 $$
 
 Define
 
 $$
-P_A(x)=\prod_{i=1}^{d}(x-a_i).
+P_A(x)=\prod_{i=1}^d(x-a_i).
 $$
 
-By Newton's identities, all odd coefficients of $P_A$ vanish
-except possibly the linear coefficient. We can therefore write
+By Newton's identities, all odd coefficients of $P_A$ vanish except possibly the linear coefficient. We can therefore write
 
 $$
 P_A(x)=Q(x^2)-Kx.
 $$
 
-The distinct absolute values ensure that $K\neq 0$, since
-otherwise $P_A$ would be even and its roots would occur in
-opposite pairs.
+The distinct absolute values ensure that $K\ne0$, since otherwise the roots of $P_A$ would occur in opposite pairs.
 
 Now define
 
 $$
-f(x)=x+\frac{P_A(x)}{K}=\frac{Q(x^2)}{K}.
+f(x)=x+\frac{P_A(x)}K=\frac{Q(x^2)}K.
 $$
 
-By construction, every element of $A$ is a fixed point of $f$.
-Moreover, since $f$ is even,
+Every element of $A$ is fixed, and since $f$ is even,
 
 $$
 f(-a_i)=f(a_i)=a_i.
 $$
 
-We therefore obtain:
+So we have $d$ finite rational fixed points, $d$ points of exact preperiod one and the fixed point at infinity. This gives at least $2d+1$ rational preperiodic points, with the maximum possible number of finite fixed points.
 
-- $d$ finite rational fixed points;
-- $d$ distinct rational points of exact preperiod one;
-- the fixed point at infinity.
-
-This gives at least $2d+1$ rational preperiodic points, with
-the maximum possible number of finite fixed points.
-
-Additional rational preperiodic points may occur.
+Any further nonzero rational preperiodic point brings its negative along too.
 
 ## Relationship with ideal PTE solutions
 
-An ideal PTE solution of size $d$ consists of two distinct
-sets $A$ and $B$, each of cardinality $d$, satisfying
+An ideal Prouhet–Tarry–Escott (PTE) solution of size $d$ consists of two distinct sets $A$ and $B$, each of cardinality $d$, satisfying
 
 $$
 \sum_{a\in A}a^k=\sum_{b\in B}b^k
 \qquad(k=1,\ldots,d-1).
 $$
 
-In our construction, we take $B=-A$. Agreement in the even
-powers is automatic, and we only require agreement in the
-odd powers through $d-3$.
+In our construction we take $B=-A$. Agreement in the even powers is automatic, and we only require agreement in the odd powers through $d-3$. Thus the two sets agree in their power sums through degree $d-2$.
 
-Thus $A$ and $-A$ agree in their power sums through degree
-$d-2$, rather than degree $d-1$ as required for an ideal
-PTE solution.
-
-Equivalently, we replace the usual ideal PTE polynomial
-identity, in which the difference is constant, with
+The usual ideal PTE identity has the two monic root polynomials differing by a constant. Here we have
 
 $$
 P_A(x)-P_{-A}(x)=-2Kx.
 $$
 
-Removing the highest-degree power sum equation makes the
-arithmetic problem somewhat less demanding, although the
-reflection requirement restricts the form of the solutions.
+We save one power sum equation, although requiring the two sets to be reflections of one another restricts the solutions available to us.
 
-In degree 12, for example, it is sufficient to find two
-sets of six positive rational numbers agreeing in their
-sums of first, third, fifth, seventh and ninth powers.
-Agreement in the eleventh powers is not required.
-
-We have obtained examples in every even degree from 2
-through 12. In degrees 10 and 12, the construction matches
-our current best known totals of rational preperiodic points.
+In degree twelve, for example, it suffices to find two disjoint sets of six positive rational numbers agreeing in their sums of first, third, fifth, seventh and ninth powers. We take one set together with the negatives of the other. Agreement in the eleventh powers is unnecessary.
 
 ## Examples
 
-The following functional graphs have been verified using
-`adyn`.
+The following counts include infinity. The functional graphs have been verified using `adyn`.
+
+| Degree | Finite fixed points | Other finite points¹ | Total |
+|---:|---:|---:|---:|
+| 2 | 2 | 1 | 6 |
+| 4 | 4 | 6 | 15 |
+| 6 | 6 | 6 | 19 |
+| 8 | 8 | 2 | 19 |
+| 10 | 10 | 0 | 21 |
+| 12 | 12 | 0 | 25 |
+| 14 (cubic cofactor) | 11 | 0 | 23 |
+
+¹ After accounting for the fixed points and their negatives.
 
 ### Degree 2
 
-![Degree 2 reflected fixed-point construction](../figures/reflect_d2.svg)
+For the quadratic
+
+$$
+f(x)=x^2-2
+$$
+
+the fixed points are $-1$ and $2$. We also pick up $0\mapsto-2\mapsto2$, giving six points in all.
+
+![Degree-two functional graph](../figures/reflect_d2.svg)
 
 ### Degree 4
 
-![Degree 4 reflected fixed-point construction](../figures/reflect_d4.svg)
+Our existing 15-point example
+
+$$
+F(x)=\frac{x^4-26x^3-299x^2+6084x}{-1260}
+$$
+
+is already an example of this construction, although the symmetry is rather well hidden. Taking $z=2x-13$ gives
+
+$$
+\begin{aligned}
+f(z)&=2F((z+13)/2)-13\\
+&=z-\frac{(z+47)(z+13)(z-19)(z-41)}{10080}\\
+&=\frac{-z^4+2210z^2-475969}{10080}.
+\end{aligned}
+$$
+
+In these coordinates the fixed points are $-47,-13,19,41$. In addition to their negatives we get three further pairs,
+
+$$
+\pm1\mapsto-47,\qquad
+\pm43\mapsto19,\qquad
+\pm23\mapsto41.
+$$
+
+![Degree-four functional graph in the centred coordinates](../figures/reflect_d4.svg)
 
 ### Degree 6
 
-![Degree 6 reflected fixed-point construction](../figures/reflect_d6.svg)
+The sextic
+
+$$
+f(x)=\frac{x^6-875x^4+169939x^2-491625}{322560}
+$$
+
+has 19 rational preperiodic points. Its six finite fixed points are
+
+$$
+A=\{-23,-19,-1,3,15,25\}.
+$$
+
+The rather nice feature of this example becomes apparent on writing
+
+$$
+f(x)=25+\frac{(x^2-625)(x^2-81)(x^2-169)}{322560}.
+$$
+
+The fibre over 25 splits completely. In addition to the fixed points and their negatives we obtain
+
+$$
+\pm9,\ \pm13\mapsto25,\qquad \pm17\mapsto-1.
+$$
+
+![Degree-six functional graph](../figures/reflect_d6.svg)
+
+#### An infinite family with at least 17 points
+
+It turns out we can arrange for two of these three extra pairs to appear automatically. Take rational $p,q$ satisfying
+
+$$
+p^2+q^2=10.
+$$
+
+This is just the size-four ideal PTE problem with one side prescribed as $\{\pm1,\pm3\}$ and the other as $\{\pm p,\pm q\}$.
+
+Put $R(x)=(x^2-p^2)(x^2-q^2)$ and $K=8(p^2q^2-9)$. Then
+
+$$
+\begin{aligned}
+f(x)&=5+\frac{(x^2-25)R(x)}K\\
+&=x+\frac{(x-5)(x-3)R(x+2)}K.
+\end{aligned}
+$$
+
+The first expression gives $\pm p,\pm q\mapsto5$. The second gives the six fixed points
+
+$$
+5,\quad3,\quad-2\pm p,\quad-2\pm q.
+$$
+
+Counting their negatives and infinity gives at least 17 points, provided $K\ne0$ and the eight marked magnitudes are distinct and nonzero.
+
+The circle is rationally parametrised by
+
+$$
+p=\frac{t^2-6t-1}{1+t^2},\qquad
+q=\frac{3-2t-3t^2}{1+t^2}.
+$$
+
+Taking $t=2$ gives $p=-9/5$, $q=-13/5$. Scaling the coordinates by five gives the sextic above. The extra pair $\pm17$ is the part we haven't managed to arrange in general.
 
 ### Degree 8
 
-![Degree 8 reflected fixed-point construction](../figures/reflect_d8.svg)
+In degree eight we can get all 19 points in an infinite family. For example, take
+
+$$
+A=\{-31,-29,-13,-11,7,21,23,33\}
+$$
+
+and
+
+$$
+f(x)=x+\frac{P_A(x)}{425779200}.
+$$
+
+Expanding gives
+
+$$
+\begin{aligned}
+425779200 f(x)={}&x^8-2100x^6+1370838x^4\\
+&-294145300x^2+14343490161.
+\end{aligned}
+$$
+
+The additional pair is $\pm1\mapsto33$.
+
+![Degree-eight functional graph](../figures/reflect_d8.svg)
+
+#### An infinite family with at least 19 points
+
+Here we can use a size-four ideal PTE solution again, this time quite differently. Choose rational $t,c,b$ satisfying
+
+$$
+b^2+2t^2=3c^2
+$$
+
+and put
+
+$$
+\begin{aligned}
+A_1&=\{3t,-t,-t\pm2c\},\\
+A_2&=\{2t\pm b,-2t\pm c\}.
+\end{aligned}
+$$
+
+The PTE pair is $A_1$ and $-A_2$, whereas the fixed points we want are $A=A_1\cup A_2$.
+
+To see why this works, the two PTE root polynomials have the form
+
+$$
+P_{A_1}(x)=x^4+Ux^2+Vx+W,\qquad
+P_{-A_2}(x)=x^4+Ux^2+Vx+Z.
+$$
+
+In the product $P_{A_1}(x)P_{-A_2}(-x)=P_A(x)$ the only odd term is $V(Z-W)x$. This is exactly what we need for the reflection construction.
+
+For these particular quartets, putting
+
+$$
+K=24t(t^2-c^2)^2(9t^2-c^2),\qquad
+f(x)=x+\frac{P_A(x)}K
+$$
+
+also gives
+
+$$
+\begin{aligned}
+K(f(x)-3t)={}&(x^2-9t^2)(x^2-b^2)\\
+&\cdot\big(x^4-5(c^2+t^2)x^2+4c^4-35c^2t^2+40t^4\big).
+\end{aligned}
+$$
+
+So we get $\pm b\mapsto3t$ as well. Provided $K\ne0$ and the nine marked magnitudes are distinct and nonzero, this gives at least 19 points.
+
+One parametrisation, up to scaling, is
+
+$$
+(t,c,b)=(u^2-3v^2,\ u^2-2uv+3v^2,\ -u^2+6uv-3v^2).
+$$
+
+The example above uses $(t,c,b)=(11,9,1)$.
+
+Both the sextic and octic families give infinitely many examples even up to rational affine conjugacy. The finitely many collisions can be discarded, and a conjugacy must preserve the centre of symmetry, so it can only be a scaling. Each fixed set allows only finitely many ways to assign the marked points and hence recover the parameters up to scaling.
 
 ### Degree 10
-(x^10-7125*x^8+17044938*x^6-14990406250*x^4+3087512625861*x^2-60062233619025)/11158821273600
 
-![Degree 10 reflected fixed-point construction](../figures/reflect_d10.svg)
+Taking
+
+$$
+A=\{-53,-51,-37,-19,-3,9,11,43,45,55\}
+$$
+
+and setting
+
+$$
+f(x)=x+\frac{P_A(x)}{11158821273600}
+$$
+
+gives 21 points, tying our current best. We've found plenty of examples with ten fixed points, but no infinite family of inequivalent examples attaining 21 by this method. None of the 225 examples we checked up to scaling had an additional rational preperiodic point.
+
+![Degree-ten functional graph](../figures/reflect_d10.svg)
 
 ### Degree 12
-(x^12-297870*x^10+32329262967*x^8-1528324499906660*x^6+28622067890782365663*x^4-127038117845999489143470*x^2+21970866182076891982999369)/2259220053295319482368000
 
-![Degree 12 reflected fixed-point construction](../figures/reflect_d12.svg)
-
-### Degree 14?
-One can hope that the weaker power sum requirements, albeit with reflection symmetry imposed, could allow progress beyond the current 23 projective preperiodic points in degree 14> Unfortunately there does not (yet!) appear to be a suitable solution.
-We can relax the construction further by allowing a cofactor
-$H(x)$ which need not split over the rationals, and requiring
-only that
+Taking
 
 $$
-f(x)=x+\frac{P_A(x)H(x)}{K}
+A=\{-313,-311,-247,-193,-59,-29,7,91,173,269,289,323\}
 $$
 
-be even. Each rational root of $P_A$ is still a fixed point,
-and its negative maps directly to it.
+and setting
 
-Using a cubic cofactor, we obtain the degree-14 polynomial
+$$
+f(x)=x+\frac{P_A(x)}{2259220053295319482368000}
+$$
+
+gives 25 points, again tying our current best. We tried to generalise the octic family using two centred sextuples forming an ideal PTE pair. In the families we checked, imposing the additional vanishing cubic sum either gave a degenerate solution or forced reflection symmetry within each sextuple, making $K=0$.
+
+![Degree-twelve functional graph](../figures/reflect_d12.svg)
+
+### Degree 14 with a cubic cofactor
+
+A completely split example would immediately give 29 points. We haven't found a suitable set of fourteen rational numbers, but we can relax the construction by allowing a cofactor $H(x)$ which need not split over the rationals. We require only that
+
+$$
+f(x)=x+\frac{P_A(x)H(x)}K
+$$
+
+be even. Each member of $A$ is still fixed and its negative maps directly to it.
+
+For example, take
+
+$$
+\begin{aligned}
+A&=\{-38,-37,-26,-19,-8,-1,3,21,24,33,36\},\\
+H(x)&=x^3-12x^2-1186x+6552,\\
+K&=39742007235840000.
+\end{aligned}
+$$
+
+This gives
 
 $$
 \begin{aligned}
@@ -151,11 +338,52 @@ f(x)=\frac{1}{39742007235840000}\big(&x^{14}
 \end{aligned}
 $$
 
-This has eleven rational fixed points, their eleven negatives,
-and the fixed point at infinity, giving exactly 23 projective
-preperiodic points. Although this only ties our existing best,
-it demonstrates that the construction remains useful without
-requiring the fixed-point polynomial to split completely.
+The eleven rational fixed points, their eleven negatives and infinity give exactly 23 points, tying our existing best.
 
-![Degree 14 cubic cofactor construction](../figures/d14_cubiccofactor_23_001.svg)
+![Degree-fourteen cubic cofactor construction](../figures/d14_cubiccofactor_23_001.svg)
 
+## Plain text polynomials
+
+These use the same coordinates as the graphs. In particular the quartic is in its centred form.
+
+### Degree 2
+
+```text
+x^2-2
+```
+
+### Degree 4
+
+```text
+(-x^4+2210*x^2-475969)/10080
+```
+
+### Degree 6
+
+```text
+(x^6-875*x^4+169939*x^2-491625)/322560
+```
+
+### Degree 8
+
+```text
+(x^8-2100*x^6+1370838*x^4-294145300*x^2+14343490161)/425779200
+```
+
+### Degree 10
+
+```text
+(x^10-7125*x^8+17044938*x^6-14990406250*x^4+3087512625861*x^2-60062233619025)/11158821273600
+```
+
+### Degree 12
+
+```text
+(x^12-297870*x^10+32329262967*x^8-1528324499906660*x^6+28622067890782365663*x^4-127038117845999489143470*x^2+21970866182076891982999369)/2259220053295319482368000
+```
+
+### Degree 14
+
+```text
+(x^14-4921*x^12+9321837*x^10-8471689627*x^8+3721890886798*x^6-678896038007208*x^4+26328150234612864*x^2-65394974860959744)/39742007235840000
+```

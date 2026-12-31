@@ -3,13 +3,11 @@
 **arithmetic-dynamics** does many things around the study of rational preperiodic points on polynomials. It's going through substantial rework at present and so is not especially useful in its current state. 
 
 ## Mathematical Material
-Originally this was supporting material for an incomplete formalish write-up project. Nonetheless the first pass at this is in the repo linked below. I intend to add my own much less formal notes to the repo at some stage.
-[Read the manuscript (PDF)](mathematics/manuscript.pdf)
+The [manuscript](mathematics/manuscript.pdf) gives the background to the searches for rational preperiodic points. These shorter notes cover some further examples.
 
-Subsequent to the above results there is an example that makes minor progress in the degree 7 case see the notes [here](mathematics/degree_seven.md)
-
-
-
+- [Degree seven](mathematics/degree_seven.md) gives 17 points by raising the degree of a Prouhet–Tarry–Escott construction.
+- [Even reflection](mathematics/even_reflection_construction.md) gives examples from degree 2 through 14, including infinite families in degrees 6 and 8.
+- [Odd polynomials and their fibres](mathematics/odd_polynomials.md) includes the degree-15 example with 25 points, a composition of two cubics and examples with all finite fixed points rational.
 
 ## Licensing
 
