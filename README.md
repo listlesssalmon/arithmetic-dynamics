@@ -1,6 +1,6 @@
 # Arithmetic dynamics over the rationals
 
-**arithmetic-dynamics** does many things around the study of rational preperiodic points on polynomials. It's going through substantial rework at present and so is not especially useful in its current state. 
+**arithmetic-dynamics** is a repo combining a Rust program for investigating rational preperiodic points on polynomials, combined with some details of constructions (in the Mathematics folder). Combining these two things is probably questionable, but we are where we are.
 
 ## Mathematical Material
 The [manuscript](mathematics/manuscript.pdf) gives the background to the searches for rational preperiodic points. These shorter notes cover some further examples.
